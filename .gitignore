@@ -1,0 +1,5 @@
+models/
+.claude/
+.vscode/
+open-webui/
+qdrant/

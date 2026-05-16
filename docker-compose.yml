@@ -1,0 +1,59 @@
+services:
+
+  llama-cpp:
+    build:
+      context: .
+      dockerfile: Dockerfile.llama
+      network: host 
+    container_name: llama-cpp
+    restart: unless-stopped
+
+    devices:
+      - /dev/dri # Essencial para o Vulkan acessar o chip gráfico
+
+    group_add:
+      - "983"  # video
+      - "987"  # render
+
+    security_opt:
+      - seccomp=unconfined
+
+    volumes:
+      - /usr/local/share/models:/usr/local/share/models
+
+    ports:
+      - "10000:8080"
+
+    command: >
+      /llama.cpp/build/bin/llama-server
+      -m /usr/local/share/models/Qwen2.5-Coder-14B-Instruct-Q4_K_M.gguf
+      --host 0.0.0.0
+      --port 8080
+      -ngl 999
+      --flash-attn on
+      --threads 16
+      --parallel 2
+      --ctx-size 32768
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    restart: unless-stopped
+    depends_on:
+      - llama-cpp
+    ports:
+      - "10001:8080"
+    environment:
+      - OPENAI_API_BASE_URL=http://llama-cpp:8080/v1
+      - OPENAI_API_KEY=dummy
+    volumes:
+      - ./open-webui:/app/backend/data
+
+  qdrant:
+    image: qdrant/qdrant
+    container_name: qdrant
+    restart: unless-stopped
+    ports:
+      - "10002:6333"
+    volumes:
+      - ./qdrant:/qdrant/storage
